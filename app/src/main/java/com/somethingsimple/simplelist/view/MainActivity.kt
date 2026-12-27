@@ -1,86 +1,70 @@
 package com.somethingsimple.simplelist.view
 
-import android.content.SharedPreferences
 import android.os.Bundle
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.core.view.WindowCompat
-import androidx.fragment.compose.AndroidFragment
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
-import androidx.preference.PreferenceManager
 import com.somethingsimple.simplelist.NoteApplication
-import com.somethingsimple.simplelist.R
+import com.somethingsimple.simplelist.data.ThemeMode
 import com.somethingsimple.simplelist.ui.SimpleListTheme
 import com.somethingsimple.simplelist.view.folder.FolderViewModel
 import com.somethingsimple.simplelist.view.folder.NotesRoute
 import com.somethingsimple.simplelist.view.note.EditorRoute
 import com.somethingsimple.simplelist.view.note.NotesViewModel
-import com.somethingsimple.simplelist.view.settings.SettingsFragment
+import com.somethingsimple.simplelist.view.settings.SettingsRoute
+import com.somethingsimple.simplelist.view.settings.SettingsViewModel
 import kotlinx.serialization.Serializable
 
 @Serializable private data object Home : NavKey
 @Serializable private data object Settings : NavKey
 @Serializable private data class Editor(val id: Long) : NavKey
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : ComponentActivity() {
     private val model by viewModels<FolderViewModel> {
         viewModelFactory { initializer { FolderViewModel((application as NoteApplication).notes) } }
     }
 
+    private val settings by viewModels<SettingsViewModel> {
+        viewModelFactory { initializer { SettingsViewModel((application as NoteApplication).settings) } }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        delegate.localNightMode = prefs.nightMode()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val colorKey = getString(R.string.dynamic_key)
-            var dynamic by remember { mutableStateOf(prefs.getBoolean(colorKey, true)) }
-            DisposableEffect(prefs) {
-                val listener = SharedPreferences.OnSharedPreferenceChangeListener { settings, key ->
-                    when (key) {
-                        colorKey -> dynamic = settings.getBoolean(colorKey, true)
-                        getString(R.string.theme_key) -> delegate.localNightMode = settings.nightMode()
-                    }
-                }
-                prefs.registerOnSharedPreferenceChangeListener(listener)
-                onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+            val appearance = settings.appearance.collectAsStateWithLifecycle().value ?: return@setContent
+            val dark = when (appearance.theme) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
             }
-            val dark = isSystemInDarkTheme()
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !dark
                     isAppearanceLightNavigationBars = !dark
                 }
             }
-            SimpleListTheme(dynamic, dark) {
+            SimpleListTheme(appearance.dynamicColors, dark) {
                 Surface(Modifier.fillMaxSize()) { AppNavigation() }
             }
         }
-    }
-
-    private fun SharedPreferences.nightMode() = when (getString(this@MainActivity.getString(R.string.theme_key), "system")) {
-        "light" -> AppCompatDelegate.MODE_NIGHT_NO
-        "dark" -> AppCompatDelegate.MODE_NIGHT_YES
-        else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
     }
 
     @Composable
@@ -121,18 +105,7 @@ class MainActivity : AppCompatActivity() {
                     EditorRoute(editor, onClose = { if (stack.last() == key) closing = key })
                 }
                 entry<Settings> {
-                    Scaffold(topBar = {
-                        TopAppBar(
-                            title = { Text(stringResource(R.string.settings)) },
-                            navigationIcon = {
-                                IconButton(onClick = { if (stack.last() == Settings) pop() }) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                                }
-                            },
-                        )
-                    }) { padding ->
-                        AndroidFragment<SettingsFragment>(Modifier.fillMaxSize().padding(padding))
-                    }
+                    SettingsRoute(settings, onBack = { if (stack.last() == Settings) pop() })
                 }
             },
         )

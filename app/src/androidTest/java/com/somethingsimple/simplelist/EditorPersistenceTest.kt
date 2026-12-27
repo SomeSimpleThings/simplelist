@@ -6,14 +6,20 @@ import android.content.res.Configuration
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.view.WindowCompat
 import com.somethingsimple.simplelist.view.note.shareText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.somethingsimple.simplelist.data.Note
+import com.somethingsimple.simplelist.data.NoteContent
+import com.somethingsimple.simplelist.data.NoteItem
 import com.somethingsimple.simplelist.data.NotesRepository
+import com.somethingsimple.simplelist.data.ThemeMode
 import com.somethingsimple.simplelist.view.MainActivity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,9 +69,39 @@ class EditorPersistenceTest {
 
     @Test
     fun opensNoteList() {
+        waitForTag("notes")
         node("notes").assertIsDisplayed()
         waitForTag("create")
         node("create").assertIsDisplayed()
+    }
+
+    @Test
+    fun changingThemeKeepsFocusedDraft() = withNewNote { notes, id ->
+        val activity = compose.activity
+        val settings = (activity.application as NoteApplication).settings
+        val initial = settings.appearance.first()
+        fun lightBars() = compose.runOnIdle {
+            WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                .isAppearanceLightStatusBars
+        }
+        try {
+            val wasLight = lightBars()
+            node("title").performClick().performTextInput("Weekend")
+            settings.setTheme(if (wasLight) ThemeMode.DARK else ThemeMode.LIGHT)
+            compose.waitUntil(5_000) { lightBars() != wasLight }
+            node("title").assertIsFocused().assertTextContains("Weekend")
+            node("title").performTextInput(" plans")
+            node("done").performClick()
+            waitForTag("note-$id")
+            assertEquals("Weekend plans", notes.read(id)?.note?.title)
+            node("note-$id").performClick()
+            waitForTag("title")
+            node("title").assertTextContains("Weekend plans")
+            node("done").performClick()
+            waitForTag("create")
+        } finally {
+            settings.setTheme(initial.theme)
+        }
     }
 
     @Test
@@ -135,6 +171,47 @@ class EditorPersistenceTest {
         node("editorBack").performClick()
         waitForTag("note-$id")
         assertEquals("First stop", notes.read(id)?.items?.single()?.text)
+    }
+
+    @Test
+    fun holdingHandleAtEdgeMovesBlockBeyondInitialViewport() = runBlocking {
+        val notes = (compose.activity.application as NoteApplication).notes
+        val id = notes.create()
+        try {
+            val blocks = List(36) { NoteItem(id, "Block $it", position = it) }
+            notes.save(NoteContent(Note(id, "Long list"), blocks))
+            waitForTag("note-$id")
+            node("note-$id").performClick()
+            waitForTag("handle-0")
+            compose.waitForIdle()
+            val list = node("editorRows")
+            val bounds = list.fetchSemanticsNode().boundsInRoot
+            val start = node("handle-0").fetchSemanticsNode().boundsInRoot.center - bounds.topLeft
+            val visible = compose.onAllNodes(hasText("Block", substring = true))
+                .fetchSemanticsNodes().size
+            assertTrue(visible > 0)
+            compose.mainClock.autoAdvance = false
+            try {
+                list.performTouchInput {
+                    down(start)
+                    val distance = Offset(0f, height - start.y - 6f)
+                    for (step in 1..16) moveBy(distance / 16f, delayMillis = 20)
+                }
+                compose.mainClock.advanceTimeBy(1_500)
+                list.performTouchInput { up() }
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
+            node("done").performClick()
+            waitForTag("note-$id")
+            val saved = requireNotNull(notes.read(id)).items.map { it.id }
+            val moved = blocks.first().id
+            assertTrue("Block did not leave the original viewport", saved.indexOf(moved) >= visible)
+            assertEquals(blocks.drop(1).map { it.id }, saved.filterNot { it == moved })
+            assertEquals(blocks.size, saved.size)
+        } finally {
+            notes.delete(id)
+        }
     }
 
     @Test

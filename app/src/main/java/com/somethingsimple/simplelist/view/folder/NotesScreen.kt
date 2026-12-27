@@ -4,9 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -83,7 +80,7 @@ internal fun NotesScreen(
                     modifier = Modifier.testTag("create"),
                     containerColor = colors.primary,
                     contentColor = colors.onPrimary,
-                    icon = { Icon(Icons.Default.Add, null) },
+                    icon = { Icon(painterResource(R.drawable.ic_add_24dp), null) },
                     text = { Text(stringResource(R.string.new_note)) },
                 )
             }
@@ -124,7 +121,7 @@ internal fun NotesScreen(
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = colors.surfaceContainerHigh, contentColor = colors.onSurface,
                     ),
-                ) { Icon(Icons.Default.Settings, stringResource(R.string.settings)) }
+                ) { Icon(painterResource(R.drawable.ic_settings_24dp), stringResource(R.string.settings)) }
             }
             when {
                 notes == null -> Unit
@@ -160,7 +157,7 @@ private fun EmptyNotes(onCreate: () -> Unit) {
             )
             Spacer(Modifier.height(26.dp))
             Button(onClick = onCreate, modifier = Modifier.heightIn(min = 56.dp).testTag("create")) {
-                Icon(Icons.Default.Add, null)
+                Icon(painterResource(R.drawable.ic_add_24dp), null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.new_note))
             }

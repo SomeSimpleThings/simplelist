@@ -1,11 +1,12 @@
 package com.somethingsimple.simplelist
 
+import android.os.Build
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.test.espresso.Espresso.pressBack
 import com.somethingsimple.simplelist.data.Note
 import com.somethingsimple.simplelist.data.NoteContent
 import com.somethingsimple.simplelist.data.NoteItem
+import com.somethingsimple.simplelist.data.ThemeMode
 import com.somethingsimple.simplelist.view.MainActivity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -23,11 +24,48 @@ class NotesScreenTest {
 
     @Test
     fun settingsReturnsToNotes() {
+        waitForTag("settings")
         compose.onNodeWithTag("settings").performClick()
+        waitForTag("theme-system")
         compose.waitForIdle()
         compose.onNodeWithText(compose.activity.getString(R.string.settings)).assertIsDisplayed()
-        pressBack()
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitForTag("create")
+    }
+
+    @Test
+    fun settingsSurviveRecreation() = runBlocking {
+        val settings = (compose.activity.application as NoteApplication).settings
+        val initial = settings.appearance.first()
+        fun waitFor(matcher: SemanticsMatcher) {
+            compose.waitUntil(5_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        }
+        val dynamic = hasTestTag("dynamicColors")
+        val toggled = if (initial.dynamicColors) isOff() else isOn()
+        try {
+            waitForTag("settings")
+            compose.onNodeWithTag("settings").performClick()
+            waitForTag("theme-system")
+            for (mode in ThemeMode.entries) {
+                val tag = "theme-${mode.key}"
+                compose.onNodeWithTag(tag).performClick()
+                waitFor(hasTestTag(tag) and isSelected())
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                compose.onNode(dynamic).performScrollTo().performClick()
+                waitFor(dynamic and toggled)
+            } else {
+                compose.onNode(dynamic).assertDoesNotExist()
+            }
+            compose.activityRule.scenario.recreate()
+            waitFor(hasTestTag("theme-dark") and isSelected())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) waitFor(dynamic and toggled)
+            compose.onNodeWithTag("settingsBack").performClick()
+            waitForTag("create")
+        } finally {
+            settings.setTheme(initial.theme)
+            settings.setDynamicColors(initial.dynamicColors)
+        }
     }
 
     @Test
@@ -38,19 +76,27 @@ class NotesScreenTest {
         try {
             repo.save(NoteContent(Note(first, "Market"), listOf(NoteItem(first, "Tea"))))
             repo.save(NoteContent(Note(second, "Plans"), listOf(NoteItem(second, "Walk"))))
-            waitForTag("note-$second")
+            // Wait for both saved previews. Creation emits empty, shorter cards first.
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithText("Tea").fetchSemanticsNodes().isNotEmpty() &&
+                    compose.onAllNodesWithText("Walk").fetchSemanticsNodes().isNotEmpty()
+            }
             compose.waitForIdle()
             val top = compose.onNodeWithTag("note-$first")
             val bottom = compose.onNodeWithTag("note-$second")
             val distance = bottom.fetchSemanticsNode().boundsInRoot.center -
                 top.fetchSemanticsNode().boundsInRoot.center
+            top.performTouchInput { down(center) }
+            compose.mainClock.advanceTimeBy(750)
             top.performTouchInput {
-                down(center)
-                advanceEventTime(750)
                 for (i in 1..12) moveBy(distance / 12f, delayMillis = 32)
                 up()
             }
             compose.waitForIdle()
+            val after = bottom.fetchSemanticsNode().boundsInRoot.center -
+                top.fetchSemanticsNode().boundsInRoot.center
+            assertEquals(-distance.x, after.x, 1f)
+            assertEquals(-distance.y, after.y, 1f)
             withTimeout(5_000) {
                 repo.notes.first { rows -> rows.indexOfFirst { it.id == second } < rows.indexOfFirst { it.id == first } }
             }
@@ -71,7 +117,7 @@ class NotesScreenTest {
             waitForTag("title")
             compose.onNodeWithTag("title").assertTextContains("Market")
             compose.onNodeWithTag("item-0").assertTextContains("Tea")
-            pressBack()
+            compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             waitForTag("create")
         } finally {
             repo.delete(first)

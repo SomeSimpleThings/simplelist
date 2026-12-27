@@ -13,12 +13,15 @@
     <string name="folder_removed_message">Заметка удалена</string>
     <string name="undo">Отменить</string>
     <string name="settings">Настройки</string>
-    <string name="hint_title">Заголовок…</string>
-    <string-array name="theme_names">
-        <item>Как в системе</item>
-        <item>Светлая</item>
-        <item>Тёмная</item>
-    </string-array>
+    <string name="theme_system">Система</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="about">О приложении</string>
+    <string name="prefs_developer_title">Разработчик</string>
+    <string name="prefs_version_title">Версия</string>
+    <string name="settings_error">Не удалось прочитать или сохранить настройки</string>
+    <string name="link_error">Не удалось открыть ссылку</string>
+
     <string name="editor_title">Заголовок</string>
     <string name="editor_add_text">Текст</string>
     <string name="editor_add_task">Чек-лист</string>

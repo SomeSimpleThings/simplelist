@@ -6,10 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,9 +26,8 @@ import com.somethingsimple.simplelist.data.NoteContent
 import com.somethingsimple.simplelist.data.NoteItem
 import com.somethingsimple.simplelist.ui.LayoutTokens
 import com.somethingsimple.simplelist.ui.SimpleListTheme
+import com.somethingsimple.simplelist.ui.rememberBlockDrag
 import kotlinx.coroutines.launch
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @Composable
 internal fun EditorRoute(model: NotesViewModel, onClose: () -> Unit) {
@@ -93,9 +88,7 @@ private fun EditorScreen(
 ) {
     val content = state.content
     val list = rememberLazyListState()
-    val reorder = rememberReorderableLazyListState(list) { from, to ->
-        onMove(from.key as String, to.key as String)
-    }
+    val reorder = rememberBlockDrag(list, onMove)
     var requested by remember { mutableStateOf<String?>(null) }
     fun insert(task: Boolean, after: String? = null) {
         requested = onAdd(task, after)
@@ -155,12 +148,12 @@ private fun EditorScreen(
                         }
                     }
                     itemsIndexed(content.items, key = { _, row -> row.id }) { index, row ->
-                        ReorderableItem(reorder, key = row.id) { dragging ->
+                        Box(reorder.placement(row.id)) {
                             EditorRow(
                                 row = row,
                                 index = index,
-                                dragging = dragging,
-                                handle = Modifier.draggableHandle(),
+                                dragging = reorder.activeKey == row.id,
+                                handle = reorder.handle(row.id, longPress = false),
                                 requestFocus = requested == row.id,
                                 onFocused = { if (requested == row.id) requested = null },
                                 onText = { onText(row.id, it) },
@@ -195,7 +188,7 @@ private fun EditorHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onClose, modifier = Modifier.testTag("editorBack")) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+            Icon(painterResource(R.drawable.ic_arrow_back_24dp), stringResource(R.string.back))
         }
         Box(Modifier.weight(1f)) {
             when (status) {
@@ -213,10 +206,10 @@ private fun EditorHeader(
             }
         }
         IconButton(onClick = onShare, enabled = canShare, modifier = Modifier.testTag("share")) {
-            Icon(Icons.Default.Share, stringResource(R.string.editor_share))
+            Icon(painterResource(R.drawable.ic_share_24dp), stringResource(R.string.editor_share))
         }
         FilledIconButton(onClick = onClose, modifier = Modifier.size(48.dp).testTag("done")) {
-            Icon(Icons.Default.Check, stringResource(R.string.editor_done))
+            Icon(painterResource(R.drawable.ic_done_24dp), stringResource(R.string.editor_done))
         }
     }
 }
