@@ -1,4 +1,11 @@
+# Local Play checks and exported store images
+.scratch/
+/play/feature.jpg
+/play/*/*.jpg
+/play/*/*.png
+
 # Built application files
+*.aab
 *.apk
 *.ap_
 
@@ -47,8 +54,11 @@ captures/
 .idea/
 
 # Keystore files
-# Uncomment the following line if you do not want to check your keystore files in.
 *.jks
+*.keystore
+*.p12
+*.pfx
+key.properties
 keystore.properties
 
 # External native build folder generated in Android Studio 2.2 and later

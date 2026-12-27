@@ -39,6 +39,21 @@ class NotesScreenTest {
     }
 
     @Test
+    fun privacyPolicyOpensOfflineAndSurvivesRecreation() {
+        waitForTag("settings")
+        compose.onNodeWithTag("settings").performClick()
+        waitForTag("theme-system")
+        val title = compose.activity.getString(R.string.privacy_title)
+        val policy = compose.activity.getString(R.string.privacy_text)
+        compose.onNodeWithText(title).performScrollTo().performClick()
+        compose.onNodeWithText(policy).assertIsDisplayed()
+        compose.activityRule.scenario.recreate()
+        compose.onNodeWithText(policy).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(android.R.string.ok)).performClick()
+        compose.onNodeWithText(policy).assertDoesNotExist()
+    }
+
+    @Test
     fun settingsSurviveRecreation() = runBlocking {
         val settings = (compose.activity.application as NoteApplication).settings
         val initial = settings.appearance.first()

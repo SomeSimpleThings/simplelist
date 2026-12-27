@@ -47,4 +47,7 @@
     <string name="editor_progress">Completed %1$d of %2$d</string>
     <string name="task_number">List item %1$d</string>
     <string name="text_number">Text block %1$d</string>
+
+    <string name="privacy_title">Privacy policy</string>
+    <string name="privacy_text">SimpleList stores notes, checklists and appearance settings in the app’s private storage on your device. It works without an account. The developer does not collect your notes, track usage or show ads.\n\nWhen you share a note, Android sends its text to the app you choose. Opening GitHub takes you to an external service. These services handle data under their own privacy policies.\n\nDelete a note to remove it locally. Clearing app storage or uninstalling SimpleList removes all local data. Android may back up or transfer app data according to your device settings. Deleting a note does not erase copies already shared or backed up.\n\nFor privacy questions, contact the SimpleList developer at makesomethingsimple@gmail.com.</string>
 </resources>

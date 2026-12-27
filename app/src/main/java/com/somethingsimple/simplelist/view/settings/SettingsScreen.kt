@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -216,6 +217,20 @@ private fun ThemeIllustration(mode: ThemeMode) {
 
 @Composable
 private fun AboutApp(snackbar: SnackbarHostState) {
+    var showPrivacy by rememberSaveable { mutableStateOf(false) }
+    if (showPrivacy) {
+        AlertDialog(
+            onDismissRequest = { showPrivacy = false },
+            title = { Text(stringResource(R.string.privacy_title)) },
+            text = { Text(stringResource(R.string.privacy_text), Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = {
+                TextButton(onClick = { showPrivacy = false }) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+        )
+    }
+
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val link = stringResource(R.string.prefs_ghub_link)
@@ -234,6 +249,12 @@ private fun AboutApp(snackbar: SnackbarHostState) {
             headlineContent = { Text(stringResource(R.string.prefs_version_title)) },
             trailingContent = { Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodyMedium) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colors.outlineVariant)
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.privacy_title), color = colors.primary) },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            modifier = Modifier.clickable(role = Role.Button) { showPrivacy = true },
         )
         HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colors.outlineVariant)
         ListItem(
