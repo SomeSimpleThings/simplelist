@@ -28,6 +28,14 @@ android {
         }
     }
 
+    testOptions {
+        managedDevices.localDevices.create("pixel2api35") {
+            device = "Pixel 2"
+            apiLevel = 35
+            systemImageSource = "aosp-atd"
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
