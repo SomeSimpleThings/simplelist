@@ -82,7 +82,8 @@ class NotesViewModel(
         pending?.cancel()
         pending = viewModelScope.launch {
             delay(350)
-            saveNow()
+            pending = null // Further edits may cancel the delay, never an in-flight write.
+            flush()
         }
     }
 
@@ -92,6 +93,8 @@ class NotesViewModel(
 
     // A close request may arrive during autosave. Recheck the latest draft inside the lock.
     suspend fun flush(): Boolean = writes.withLock {
+        pending?.cancel()
+        pending = null
         try {
             while (true) {
                 val current = draft.value.content ?: return@withLock true

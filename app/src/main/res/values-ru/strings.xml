@@ -33,9 +33,10 @@
     <string name="editor_saved">Сохранено</string>
     <string name="editor_retry">Не сохранено. Повторить</string>
     <string name="editor_missing">Заметка недоступна</string>
-    <string name="editor_move">Перетащить</string>
+    <string name="editor_move">Действия со строкой %1$d</string>
     <string name="editor_remove">Удалить строку</string>
     <string name="editor_removed">Строка удалена</string>
     <string name="editor_progress">Готово %1$d из %2$d</string>
-    <string name="editor_mark">Изменить отметку</string>
+    <string name="task_number">Пункт списка %1$d</string>
+    <string name="text_number">Текстовый блок %1$d</string>
 </resources>

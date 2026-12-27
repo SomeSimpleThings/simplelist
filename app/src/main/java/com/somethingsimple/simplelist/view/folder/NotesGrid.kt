@@ -1,6 +1,5 @@
 package com.somethingsimple.simplelist.view.folder
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -9,20 +8,17 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.somethingsimple.simplelist.R
 import com.somethingsimple.simplelist.data.NotePreview
 import com.somethingsimple.simplelist.ui.LayoutTokens
+import com.somethingsimple.simplelist.ui.SwipeToDelete
+import com.somethingsimple.simplelist.ui.itemActions
 import com.somethingsimple.simplelist.ui.rememberNoteDrag
 
 @Composable
@@ -48,11 +44,9 @@ internal fun NotesGrid(
         },
         onFinish = { saveOrder() },
     )
-    val earlier = stringResource(R.string.move_up)
-    val later = stringResource(R.string.move_down)
     val delete = stringResource(R.string.delete_note)
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(LayoutTokens.column),
+        columns = GridCells.Adaptive(LayoutTokens.column * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)),
         state = grid,
         modifier = Modifier.widthIn(max = LayoutTokens.maxWidth).fillMaxSize().testTag("grid"),
         contentPadding = PaddingValues(start = LayoutTokens.gutter, end = LayoutTokens.gutter,
@@ -62,73 +56,37 @@ internal fun NotesGrid(
     ) {
         itemsIndexed(rows, key = { _, note -> note.id }) { index, note ->
             val dragging = reorder.activeKey == note.id
-            Box(reorder.placement(note.id)) {
-                // A restored note must not inherit the dismissed state saved by the lazy grid.
-                val dismiss = remember(note.id) {
-                    SwipeToDismissBoxState(
-                        initialValue = SwipeToDismissBoxValue.Settled,
-                        positionalThreshold = { width -> width * 0.4f },
-                    )
-                }
-                SwipeToDismissBox(
-                    state = dismiss,
-                    gesturesEnabled = !dragging,
-                    onDismiss = { onDelete(note.id) },
-                    modifier = Modifier.graphicsLayer {
-                        scaleX = if (dragging) 1.025f else 1f
-                        scaleY = scaleX
-                    },
-                    backgroundContent = {
-                        if (dismiss.dismissDirection != SwipeToDismissBoxValue.Settled) {
-                            val start = dismiss.dismissDirection == SwipeToDismissBoxValue.StartToEnd
-                            Box(
-                                Modifier.fillMaxSize()
-                                    .background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.large)
-                                    .padding(horizontal = 24.dp),
-                                contentAlignment = if (start) Alignment.CenterStart else Alignment.CenterEnd,
-                            ) {
-                                Icon(painterResource(R.drawable.ic_delete_24dp), delete, tint = MaterialTheme.colorScheme.onErrorContainer)
-                            }
-                        }
-                    },
-                ) {
-                    NoteCard(
-                        note = note,
-                        modifier = Modifier.fillMaxWidth().testTag("note-${note.id}")
-                            .semantics {
-                                customActions = buildList {
-                                    if (index > 0) add(CustomAccessibilityAction(earlier) {
-                                        move(index, index - 1)
-                                        saveOrder()
-                                        true
-                                    })
-                                    if (index < rows.lastIndex) add(CustomAccessibilityAction(later) {
-                                        move(index, index + 1)
-                                        saveOrder()
-                                        true
-                                    })
-                                    add(CustomAccessibilityAction(delete) { onDelete(note.id); true })
-                                }
-                            },
-                        handle = reorder.handle(note.id, longPress = true),
-                        onOpen = { onOpen(note.id) },
-                    )
-                }
+            val remove = { onDelete(note.id) }
+            SwipeToDelete(
+                modifier = if (dragging) reorder.placement(note.id) else Modifier.animateItem(),
+                shape = MaterialTheme.shapes.large,
+                dragging = dragging,
+                onDelete = remove,
+            ) {
+                NoteCard(
+                    note = note,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("note-${note.id}")
+                        .clickable { onOpen(note.id) }
+                        .then(reorder.handle(note.id, longPress = true))
+                        .itemActions(index, rows.lastIndex, delete, onMove = {
+                            move(index, it)
+                            saveOrder()
+                        }, onDelete = remove),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun NoteCard(note: NotePreview, modifier: Modifier, handle: Modifier, onOpen: () -> Unit) {
+private fun NoteCard(note: NotePreview, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier,
         color = colors.surfaceContainer,
         shape = MaterialTheme.shapes.large,
     ) {
         Column(
-            Modifier.clickable(onClick = onOpen).then(handle).padding(20.dp),
+            modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(

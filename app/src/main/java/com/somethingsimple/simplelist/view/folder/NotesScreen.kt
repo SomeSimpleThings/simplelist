@@ -8,9 +8,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -69,6 +72,7 @@ internal fun NotesScreen(
     onReorder: (List<Long>) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val largeText = LocalDensity.current.fontScale > 1.3f
     Scaffold(
         modifier = Modifier.testTag("notes"),
         containerColor = colors.surface,
@@ -80,7 +84,11 @@ internal fun NotesScreen(
                     modifier = Modifier.testTag("create"),
                     containerColor = colors.primary,
                     contentColor = colors.onPrimary,
-                    icon = { Icon(painterResource(R.drawable.ic_add_24dp), null) },
+                    expanded = !largeText,
+                    icon = {
+                        Icon(painterResource(R.drawable.ic_add_24dp),
+                            if (largeText) stringResource(R.string.new_note) else null)
+                    },
                     text = { Text(stringResource(R.string.new_note)) },
                 )
             }
@@ -92,7 +100,7 @@ internal fun NotesScreen(
         ) {
             Row(
                 Modifier.widthIn(max = LayoutTokens.maxWidth).fillMaxWidth()
-                    .padding(horizontal = LayoutTokens.gutter, vertical = 16.dp),
+                    .padding(horizontal = LayoutTokens.gutter, vertical = if (largeText) 8.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(LayoutTokens.gap),
             ) {
@@ -103,10 +111,10 @@ internal fun NotesScreen(
                 ) {
                     Text(
                         stringResource(R.string.notes),
-                        style = MaterialTheme.typography.displaySmall,
-                        modifier = Modifier.weight(1f, fill = false),
+                        style = if (largeText) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.displaySmall,
+                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                     )
-                    if (!notes.isNullOrEmpty()) {
+                    if (!largeText && !notes.isNullOrEmpty()) {
                         Surface(shape = MaterialTheme.shapes.extraLarge, color = colors.primaryContainer) {
                             Text(
                                 notes.size.toString(),
@@ -174,6 +182,7 @@ private fun EmptyPreview() {
 }
 
 @Preview(widthDp = 900, heightDp = 600, showBackground = true)
+@Preview(widthDp = 320, heightDp = 640, fontScale = 1.8f, locale = "ru", showBackground = true)
 @Composable
 private fun WidePreview() {
     SimpleListTheme(dynamic = false, darkMode = true) {

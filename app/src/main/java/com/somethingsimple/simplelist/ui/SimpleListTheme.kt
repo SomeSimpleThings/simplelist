@@ -73,6 +73,6 @@ fun SimpleListTheme(
 object LayoutTokens {
     val gutter = 20.dp
     val gap = 12.dp
-    val column = 300.dp
+    val column = 264.dp
     val maxWidth = 1120.dp
 }

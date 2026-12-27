@@ -8,13 +8,16 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -26,6 +29,8 @@ import com.somethingsimple.simplelist.data.NoteContent
 import com.somethingsimple.simplelist.data.NoteItem
 import com.somethingsimple.simplelist.ui.LayoutTokens
 import com.somethingsimple.simplelist.ui.SimpleListTheme
+import com.somethingsimple.simplelist.ui.SwipeToDelete
+import com.somethingsimple.simplelist.ui.itemActions
 import com.somethingsimple.simplelist.ui.rememberBlockDrag
 import kotlinx.coroutines.launch
 
@@ -89,81 +94,92 @@ private fun EditorScreen(
     val content = state.content
     val list = rememberLazyListState()
     val reorder = rememberBlockDrag(list, onMove)
-    var requested by remember { mutableStateOf<String?>(null) }
+    var requested by rememberSaveable { mutableStateOf<String?>(null) }
     fun insert(task: Boolean, after: String? = null) {
         requested = onAdd(task, after)
     }
 
-    val target = content?.items?.indexOfFirst { it.id == requested } ?: -1
+    val target = requested?.let { id -> content?.items?.indexOfFirst { it.id == id } } ?: -1
     LaunchedEffect(requested, target) {
         // The title and progress share the first lazy-list slot.
         if (target >= 0) list.scrollToItem(target + 1)
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize().imePadding().testTag("editor"),
-        containerColor = MaterialTheme.colorScheme.surface,
-        snackbarHost = { SnackbarHost(messages) },
-        topBar = {
-            EditorHeader(
-                status = state.status,
-                canShare = content?.let { it.note.title.isNotBlank() || it.items.any { row ->
-                    row.text.isNotBlank()
-                } } == true,
-                onClose = onClose,
-                onRetry = onRetry,
-                onShare = onShare,
-            )
-        },
-        bottomBar = {
-            if (content != null) InsertBar { insert(it) }
-        },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), Alignment.TopCenter) {
-            when {
-                state.status == SaveStatus.Missing -> Text(
-                    stringResource(R.string.editor_missing), Modifier.align(Alignment.Center),
+    BoxWithConstraints(Modifier.fillMaxSize().imePadding().testTag("editor")) {
+        val inlineTools = maxHeight < 320.dp && maxWidth >= 400.dp && content != null
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.surface,
+            snackbarHost = { SnackbarHost(messages) },
+            topBar = {
+                EditorHeader(
+                    status = state.status,
+                    canShare = content?.let { it.note.title.isNotBlank() || it.items.any { row ->
+                        row.text.isNotBlank()
+                    } } == true,
+                    onClose = onClose,
+                    onRetry = onRetry,
+                    onShare = onShare,
+                    onInsert = if (inlineTools) { task -> insert(task) } else null,
                 )
-                content == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                else -> LazyColumn(
-                    state = list,
-                    modifier = Modifier.widthIn(max = 760.dp).fillMaxSize().testTag("editorRows"),
-                    contentPadding = PaddingValues(horizontal = LayoutTokens.gutter, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item(key = "header") {
-                        EditorTitle(content, onTitle) {
-                            if (content.items.isEmpty()) insert(false)
-                            else requested = content.items.first().id
+            },
+            bottomBar = {
+                if (content != null && !inlineTools) InsertBar { insert(it) }
+            },
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), Alignment.TopCenter) {
+                when {
+                    state.status == SaveStatus.Missing -> Text(
+                        stringResource(R.string.editor_missing), Modifier.align(Alignment.Center),
+                    )
+                    content == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    else -> LazyColumn(
+                        state = list,
+                        modifier = Modifier.widthIn(max = 760.dp).fillMaxSize().testTag("editorRows"),
+                        contentPadding = PaddingValues(horizontal = LayoutTokens.gutter, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        item(key = "header") {
+                            EditorTitle(content, onTitle) {
+                                if (content.items.isEmpty()) insert(false)
+                                else requested = content.items.first().id
+                            }
                         }
-                    }
-                    if (content.items.isEmpty()) {
-                        item(key = "empty") {
-                            Text(
-                                stringResource(R.string.editor_body),
-                                Modifier.fillMaxWidth().clickable { insert(false) }.padding(vertical = 14.dp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
+                        if (content.items.isEmpty()) {
+                            item(key = "empty") {
+                                Text(
+                                    stringResource(R.string.editor_body),
+                                    Modifier.fillMaxWidth().clickable { insert(false) }.padding(vertical = 14.dp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                            }
                         }
-                    }
-                    itemsIndexed(content.items, key = { _, row -> row.id }) { index, row ->
-                        Box(reorder.placement(row.id)) {
-                            EditorRow(
-                                row = row,
-                                index = index,
-                                dragging = reorder.activeKey == row.id,
-                                handle = reorder.handle(row.id, longPress = false),
-                                requestFocus = requested == row.id,
-                                onFocused = { if (requested == row.id) requested = null },
-                                onText = { onText(row.id, it) },
-                                onCheck = { onCheck(row.id, it) },
-                                onNext = { insert(true, row.id) },
-                                onRemove = { onRemove(row, index) },
-                                previous = content.items.getOrNull(index - 1)?.id,
-                                next = content.items.getOrNull(index + 1)?.id,
-                                onMove = { onMove(row.id, it) },
-                            )
+                        itemsIndexed(content.items, key = { _, row -> row.id }) { index, row ->
+                            val dragging = reorder.activeKey == row.id
+                            val remove = { onRemove(row, index) }
+                            SwipeToDelete(
+                                modifier = (if (dragging) reorder.placement(row.id) else Modifier.animateItem())
+                                    .testTag("row-$index"),
+                                shape = MaterialTheme.shapes.medium,
+                                dragging = dragging,
+                                onDelete = remove,
+                            ) {
+                                EditorRow(
+                                    row = row,
+                                    index = index,
+                                    dragging = dragging,
+                                    handle = reorder.handle(row.id, longPress = false).itemActions(
+                                        index, content.items.lastIndex, stringResource(R.string.editor_remove),
+                                        onMove = { onMove(row.id, content.items[it].id) },
+                                        onDelete = remove,
+                                    ),
+                                    requestFocus = requested == row.id,
+                                    onFocused = { if (requested == row.id) requested = null },
+                                    onText = { onText(row.id, it) },
+                                    onCheck = { onCheck(row.id, it) },
+                                    onNext = { insert(true, row.id) },
+                                )
+                            }
                         }
                     }
                 }
@@ -179,6 +195,7 @@ private fun EditorHeader(
     onClose: () -> Unit,
     onRetry: () -> Unit,
     onShare: () -> Unit,
+    onInsert: ((Boolean) -> Unit)?,
 ) {
     Row(
         Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(
@@ -205,6 +222,9 @@ private fun EditorHeader(
                 else -> Unit
             }
         }
+        if (onInsert != null) {
+            InsertButtons(inline = true, onAdd = onInsert)
+        }
         IconButton(onClick = onShare, enabled = canShare, modifier = Modifier.testTag("share")) {
             Icon(painterResource(R.drawable.ic_share_24dp), stringResource(R.string.editor_share))
         }
@@ -225,26 +245,40 @@ private fun InsertBar(onAdd: (Boolean) -> Unit) {
             Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            for (task in listOf(false, true)) {
-                FilledTonalButton(
-                    onClick = { onAdd(task) },
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp)
-                        .testTag(if (task) "addTask" else "addText"),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                ) {
-                    Icon(
-                        painterResource(if (task) R.drawable.ic_check_box_24dp else R.drawable.ic_text_fields_24dp),
-                        contentDescription = null, modifier = Modifier.size(20.dp),
-                    )
+            InsertButtons(inline = false, onAdd = onAdd)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.InsertButtons(inline: Boolean, onAdd: (Boolean) -> Unit) {
+    for (task in listOf(false, true)) {
+        val tag = if (task) "addTask" else "addText"
+        val label = stringResource(if (task) R.string.editor_add_task else R.string.editor_add_text)
+        val icon = painterResource(if (task) R.drawable.ic_check_box_24dp else R.drawable.ic_text_fields_24dp)
+        if (inline) {
+            IconButton(onClick = { onAdd(task) }, modifier = Modifier.size(48.dp).testTag(tag)) {
+                Icon(icon, label)
+            }
+        } else {
+            FilledTonalButton(
+                onClick = { onAdd(task) },
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag(tag),
+                contentPadding = PaddingValues(8.dp),
+            ) {
+                if (LocalDensity.current.fontScale <= 1.3f) {
+                    Icon(icon, null, Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(if (task) R.string.editor_add_task else R.string.editor_add_text))
                 }
+                Text(label, textAlign = TextAlign.Center)
             }
         }
     }
 }
 
 @Preview(widthDp = 360, heightDp = 680, showBackground = true)
+@Preview(widthDp = 720, heightDp = 260, locale = "ru", showBackground = true)
+@Preview(widthDp = 320, heightDp = 620, fontScale = 1.8f, locale = "ru", showBackground = true)
 @Composable
 private fun EditorPreview() {
     val note = NoteContent(Note(1, "Sunday market"), listOf(

@@ -4,6 +4,7 @@ import android.content.pm.ActivityInfo
 import android.os.SystemClock
 import android.content.res.Configuration
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.view.WindowCompat
@@ -212,6 +213,35 @@ class EditorPersistenceTest {
         } finally {
             notes.delete(id)
         }
+    }
+
+    @Test
+    fun accessibleActionsReorderAndRemoveTheSelectedBlock() = withNewNote { notes, id ->
+        tapBar("addTask")
+        waitForTag("item-0")
+        node("item-0").performTextInput("Tea")
+        node("item-0").performImeAction()
+        waitForTag("item-1")
+        node("item-1").performTextInput("Coffee")
+        node("check-1").assertContentDescriptionEquals("Coffee")
+        node("handle-1").assertContentDescriptionEquals(compose.activity.getString(R.string.editor_move, 2))
+
+        fun performRowAction(index: Int, label: Int) {
+            val name = compose.activity.getString(label)
+            val actions = node("handle-$index").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+            val action = actions.single { it.label == name }
+            compose.runOnIdle { assertTrue(action.action()) }
+            compose.waitForIdle()
+        }
+
+        performRowAction(1, R.string.move_up)
+        node("item-0").assertTextContains("Coffee")
+        node("check-0").assertContentDescriptionEquals("Coffee")
+        performRowAction(1, R.string.editor_remove)
+        node("item-1").assertDoesNotExist()
+        node("done").performClick()
+        waitForTag("note-$id")
+        assertEquals("Coffee", notes.read(id)?.items?.single()?.text)
     }
 
     @Test

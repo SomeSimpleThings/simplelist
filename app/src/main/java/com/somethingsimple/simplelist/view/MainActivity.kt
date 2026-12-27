@@ -5,6 +5,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -22,6 +28,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.somethingsimple.simplelist.NoteApplication
+import com.somethingsimple.simplelist.data.Appearance
 import com.somethingsimple.simplelist.data.ThemeMode
 import com.somethingsimple.simplelist.ui.SimpleListTheme
 import com.somethingsimple.simplelist.view.folder.FolderViewModel
@@ -62,13 +69,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
             SimpleListTheme(appearance.dynamicColors, dark) {
-                Surface(Modifier.fillMaxSize()) { AppNavigation() }
+                Surface(Modifier.fillMaxSize()) { AppNavigation(appearance) }
             }
         }
     }
 
     @Composable
-    private fun AppNavigation() {
+    private fun AppNavigation(appearance: Appearance) {
         val stack = rememberNavBackStack(Home)
         var closing by remember { mutableStateOf<Editor?>(null) }
         fun pop() {
@@ -76,6 +83,14 @@ class MainActivity : ComponentActivity() {
         }
         NavDisplay(
             backStack = stack,
+            transitionSpec = {
+                (fadeIn(tween(190)) + slideInVertically(tween(220)) { it / 20 }) togetherWith
+                    fadeOut(tween(120))
+            },
+            popTransitionSpec = {
+                fadeIn(tween(160)) togetherWith
+                    (fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 24 })
+            },
             entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
@@ -105,7 +120,7 @@ class MainActivity : ComponentActivity() {
                     EditorRoute(editor, onClose = { if (stack.last() == key) closing = key })
                 }
                 entry<Settings> {
-                    SettingsRoute(settings, onBack = { if (stack.last() == Settings) pop() })
+                    SettingsRoute(settings, appearance, onBack = { if (stack.last() == Settings) pop() })
                 }
             },
         )

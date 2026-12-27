@@ -22,11 +22,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -40,8 +43,7 @@ import com.somethingsimple.simplelist.ui.SimpleListTheme
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsRoute(model: SettingsViewModel, onBack: () -> Unit) {
-    val appearance = model.appearance.collectAsStateWithLifecycle().value ?: return
+fun SettingsRoute(model: SettingsViewModel, appearance: Appearance, onBack: () -> Unit) {
     val error by model.storageError.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val message = stringResource(R.string.settings_error)
@@ -84,12 +86,15 @@ private fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(LayoutTokens.gap),
             ) {
                 SectionTitle(stringResource(R.string.theme))
-                Row(
-                    Modifier.fillMaxWidth().selectableGroup().height(IntrinsicSize.Min),
+                val largeText = LocalDensity.current.fontScale > 1.3f
+                FlowRow(
+                    Modifier.fillMaxWidth().selectableGroup(),
+                    maxItemsInEachRow = if (largeText) 1 else 3,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     ThemeMode.entries.forEach { mode ->
-                        ThemeChoice(mode, appearance.theme == mode, { onTheme(mode) }, Modifier.weight(1f))
+                        ThemeChoice(mode, appearance.theme == mode, { onTheme(mode) }, Modifier.weight(1f), largeText)
                     }
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -123,13 +128,19 @@ private fun SettingsScreen(
 @Composable
 private fun SectionTitle(title: String) {
     Text(
-        title, Modifier.padding(start = 4.dp), color = MaterialTheme.colorScheme.primary,
+        title, Modifier.padding(start = 4.dp).semantics { heading() }, color = MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.titleMedium,
     )
 }
 
 @Composable
-private fun ThemeChoice(mode: ThemeMode, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun ThemeChoice(
+    mode: ThemeMode,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    largeText: Boolean,
+) {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.medium
     val label = when (mode) {
@@ -137,13 +148,24 @@ private fun ThemeChoice(mode: ThemeMode, selected: Boolean, onClick: () -> Unit,
         ThemeMode.LIGHT -> R.string.theme_light
         ThemeMode.DARK -> R.string.theme_dark
     }
+    val choice = modifier.clip(shape)
+        .background(if (selected) colors.primaryContainer else colors.surfaceContainer)
+        .then(if (selected) Modifier.border(2.dp, colors.primary, shape) else Modifier)
+        .testTag("theme-${mode.key}")
+        .selectable(selected, role = Role.RadioButton, onClick = onClick)
+    if (largeText) {
+        Row(
+            choice.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            RadioButton(selected, onClick = null)
+            Text(stringResource(label), color = if (selected) colors.onPrimaryContainer else colors.onSurface)
+        }
+        return
+    }
     Column(
-        modifier.fillMaxHeight().clip(shape)
-            .background(if (selected) colors.primaryContainer else colors.surfaceContainer)
-            .then(if (selected) Modifier.border(2.dp, colors.primary, shape) else Modifier)
-            .testTag("theme-${mode.key}")
-            .selectable(selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 14.dp),
+        choice.padding(horizontal = 6.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -230,6 +252,7 @@ private fun AboutApp(snackbar: SnackbarHostState) {
 }
 
 @Preview(widthDp = 360, heightDp = 720, locale = "ru")
+@Preview(widthDp = 320, heightDp = 720, fontScale = 1.8f, locale = "ru")
 @Composable
 private fun SettingsPreview() {
     SimpleListTheme(dynamic = false, darkMode = false) {
