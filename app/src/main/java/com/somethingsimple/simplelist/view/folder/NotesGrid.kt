@@ -18,6 +18,8 @@ import com.somethingsimple.simplelist.R
 import com.somethingsimple.simplelist.data.NotePreview
 import com.somethingsimple.simplelist.ui.LayoutTokens
 import com.somethingsimple.simplelist.ui.SwipeToDelete
+import com.somethingsimple.simplelist.ui.dragHandle
+import com.somethingsimple.simplelist.ui.dragPlacement
 import com.somethingsimple.simplelist.ui.itemActions
 import com.somethingsimple.simplelist.ui.rememberNoteDrag
 
@@ -58,7 +60,7 @@ internal fun NotesGrid(
             val dragging = reorder.activeKey == note.id
             val remove = { onDelete(note.id) }
             SwipeToDelete(
-                modifier = if (dragging) reorder.placement(note.id) else Modifier.animateItem(),
+                modifier = if (dragging) Modifier.dragPlacement(reorder) else Modifier.animateItem(),
                 shape = MaterialTheme.shapes.large,
                 dragging = dragging,
                 onDelete = remove,
@@ -67,7 +69,7 @@ internal fun NotesGrid(
                     note = note,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("note-${note.id}")
                         .clickable { onOpen(note.id) }
-                        .then(reorder.handle(note.id, longPress = true))
+                        .dragHandle(reorder, note.id, longPress = true)
                         .itemActions(index, rows.lastIndex, delete, onMove = {
                             move(index, it)
                             saveOrder()

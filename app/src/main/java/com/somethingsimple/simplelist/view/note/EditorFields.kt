@@ -82,7 +82,7 @@ internal fun EditorRow(
     row: NoteItem,
     index: Int,
     dragging: Boolean,
-    handle: Modifier,
+    handle: @Composable () -> Unit,
     requestFocus: Boolean,
     onFocused: () -> Unit,
     onText: (String) -> Unit,
@@ -93,7 +93,6 @@ internal fun EditorRow(
     val requester = remember(row.id) { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val label = row.text.ifBlank { stringResource(if (row.checkable) R.string.editor_task else R.string.editor_add_text) }
-    val move = stringResource(R.string.editor_move, index + 1)
     val fieldLabel = stringResource(if (row.checkable) R.string.task_number else R.string.text_number, index + 1)
 
     LaunchedEffect(requestFocus) {
@@ -152,15 +151,20 @@ internal fun EditorRow(
                     }
                 },
             )
-            Canvas(
-                handle.size(48.dp).testTag("handle-$index").semantics {
-                    contentDescription = move
-                },
-            ) {
-                for (x in listOf(-4, 4)) for (y in listOf(-7, 0, 7)) {
-                    drawCircle(colors.outline, 1.7.dp.toPx(), center + Offset(x.dp.toPx(), y.dp.toPx()))
-                }
-            }
+            handle()
+        }
+    }
+}
+
+@Composable
+internal fun EditorDragHandle(index: Int, modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.editor_move, index + 1)
+    val color = MaterialTheme.colorScheme.outline
+    Canvas(
+        modifier.size(48.dp).testTag("handle-$index").semantics { contentDescription = label },
+    ) {
+        for (x in listOf(-4, 4)) for (y in listOf(-7, 0, 7)) {
+            drawCircle(color, 1.7.dp.toPx(), center + Offset(x.dp.toPx(), y.dp.toPx()))
         }
     }
 }

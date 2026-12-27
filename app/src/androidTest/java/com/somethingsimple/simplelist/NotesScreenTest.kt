@@ -23,6 +23,11 @@ class NotesScreenTest {
     }
 
     @Test
+    fun applicationIdMatchesPlayRegistration() {
+        assertEquals("com.somethingsimple.simplelist", compose.activity.packageName)
+    }
+
+    @Test
     fun settingsReturnsToNotes() {
         waitForTag("settings")
         compose.onNodeWithTag("settings").performClick()

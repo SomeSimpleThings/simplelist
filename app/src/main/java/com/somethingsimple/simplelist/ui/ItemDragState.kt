@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -101,6 +102,21 @@ private fun <K : Any> rememberItemDrag(
     return state
 }
 
+internal fun Modifier.dragPlacement(state: ItemDragState<*>): Modifier =
+    zIndex(1f).graphicsLayer {
+        val offset = state.dragOffset
+        translationX = offset.x
+        translationY = offset.y
+    }
+
+internal fun <K : Any> Modifier.dragHandle(
+    state: ItemDragState<K>,
+    key: K,
+    longPress: Boolean,
+): Modifier = pointerInput(state, key, longPress) {
+    state.detectDrag(this, key, longPress)
+}
+
 internal class ItemDragState<K : Any>(
     private val items: () -> List<DragItem<K>>,
     private val viewport: () -> IntRange,
@@ -116,16 +132,13 @@ internal class ItemDragState<K : Any>(
     private var center by mutableStateOf(Offset.Zero)
     private var pendingIndex: Int? = null
 
-    fun placement(key: K): Modifier {
-        if (activeKey != key) return Modifier
-        return Modifier.zIndex(1f).graphicsLayer {
-            val current = items().firstOrNull { it.key == key } ?: return@graphicsLayer
-            translationX = center.x - current.bounds.center.x
-            translationY = center.y - current.bounds.center.y
+    val dragOffset: Offset
+        get() {
+            val current = items().firstOrNull { it.key == activeKey } ?: return Offset.Zero
+            return center - current.bounds.center
         }
-    }
 
-    fun handle(key: K, longPress: Boolean): Modifier = Modifier.pointerInput(this, key, longPress) {
+    suspend fun detectDrag(scope: PointerInputScope, key: K, longPress: Boolean) {
         val start: (Offset) -> Unit = { position ->
             val item = items().firstOrNull { it.key == key }
             if (item != null && activeKey == null) {
@@ -154,9 +167,9 @@ internal class ItemDragState<K : Any>(
         }
         try {
             if (longPress) {
-                detectDragGesturesAfterLongPress(start, finish, finish, drag)
+                scope.detectDragGesturesAfterLongPress(start, finish, finish, drag)
             } else {
-                detectDragGestures(start, finish, finish, drag)
+                scope.detectDragGestures(start, finish, finish, drag)
             }
         } finally {
             finish()

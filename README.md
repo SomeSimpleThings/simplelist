@@ -1,7 +1,8 @@
 # SimpleList
 
-A local Android app for notes and checklists. The original Java and XML screens
-are being replaced incrementally. See [ROADMAP.md](ROADMAP.md) for the plan.
+SimpleList is an offline Android app for notes and checklists. It uses Kotlin,
+Jetpack Compose, Material 3 and Navigation 3. Room stores the notes and DataStore
+stores appearance preferences. See [ROADMAP.md](ROADMAP.md) for the plan.
 
 ## Development
 
@@ -10,7 +11,7 @@ Platform 37.2. The project includes the Gradle wrapper. Debug builds run
 without Firebase configuration, an account, or release signing credentials.
 
 ```sh
-./gradlew :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
+./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug
 ```
 
 With a test device or emulator connected, run the instrumented tests with

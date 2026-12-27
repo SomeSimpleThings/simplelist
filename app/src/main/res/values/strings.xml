@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">SimpleList</string>
+    <string name="app_name" translatable="false">SimpleList</string>
 
     <string name="folder_removed_message">Note removed</string>
     <string name="undo">Undo</string>
@@ -44,7 +44,7 @@
     <string name="editor_move">Actions for row %1$d</string>
     <string name="editor_remove">Remove row</string>
     <string name="editor_removed">Row removed</string>
-    <string name="editor_progress">%1$d of %2$d done</string>
+    <string name="editor_progress">Completed %1$d of %2$d</string>
     <string name="task_number">List item %1$d</string>
     <string name="text_number">Text block %1$d</string>
 </resources>

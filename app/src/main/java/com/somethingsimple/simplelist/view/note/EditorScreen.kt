@@ -30,6 +30,8 @@ import com.somethingsimple.simplelist.data.NoteItem
 import com.somethingsimple.simplelist.ui.LayoutTokens
 import com.somethingsimple.simplelist.ui.SimpleListTheme
 import com.somethingsimple.simplelist.ui.SwipeToDelete
+import com.somethingsimple.simplelist.ui.dragHandle
+import com.somethingsimple.simplelist.ui.dragPlacement
 import com.somethingsimple.simplelist.ui.itemActions
 import com.somethingsimple.simplelist.ui.rememberBlockDrag
 import kotlinx.coroutines.launch
@@ -158,7 +160,7 @@ private fun EditorScreen(
                             val dragging = reorder.activeKey == row.id
                             val remove = { onRemove(row, index) }
                             SwipeToDelete(
-                                modifier = (if (dragging) reorder.placement(row.id) else Modifier.animateItem())
+                                modifier = (if (dragging) Modifier.dragPlacement(reorder) else Modifier.animateItem())
                                     .testTag("row-$index"),
                                 shape = MaterialTheme.shapes.medium,
                                 dragging = dragging,
@@ -168,11 +170,15 @@ private fun EditorScreen(
                                     row = row,
                                     index = index,
                                     dragging = dragging,
-                                    handle = reorder.handle(row.id, longPress = false).itemActions(
-                                        index, content.items.lastIndex, stringResource(R.string.editor_remove),
-                                        onMove = { onMove(row.id, content.items[it].id) },
-                                        onDelete = remove,
-                                    ),
+                                    handle = {
+                                        val handle = Modifier.dragHandle(reorder, row.id, longPress = false)
+                                            .itemActions(
+                                                index, content.items.lastIndex, stringResource(R.string.editor_remove),
+                                                onMove = { onMove(row.id, content.items[it].id) },
+                                                onDelete = remove,
+                                            )
+                                        EditorDragHandle(index, handle)
+                                    },
                                     requestFocus = requested == row.id,
                                     onFocused = { if (requested == row.id) requested = null },
                                     onText = { onText(row.id, it) },
