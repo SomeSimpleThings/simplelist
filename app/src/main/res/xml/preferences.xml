@@ -17,20 +17,17 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <PreferenceCategory android:title="Appearence">
-        <SwitchPreferenceCompat
-            app:key="@string/pref_dark_theme"
-            app:summary="@string/prefs_swith_dark_summary"
-            app:title="@string/prefs_switch_dark_title" />
-
-    </PreferenceCategory>
-    <PreferenceCategory android:title="Sync settings">
-
-        <SwitchPreference
-            app:defaultValue="false"
-            app:key="switch_sync"
-            app:title="@string/prefs_gdrive_sync" />
-    </PreferenceCategory>
+    <ListPreference
+        app:key="@string/theme_key"
+        app:title="@string/theme"
+        app:defaultValue="system"
+        app:entries="@array/theme_names"
+        app:entryValues="@array/theme_values"
+        app:useSimpleSummaryProvider="true" />
+    <SwitchPreferenceCompat
+        app:key="@string/dynamic_key"
+        app:title="@string/dynamic_color"
+        app:defaultValue="true" />
     <PreferenceCategory android:title="About">
         <PreferenceScreen
             android:key="developer"

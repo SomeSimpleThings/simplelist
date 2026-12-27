@@ -1,19 +1,20 @@
-# Simplelist
-Simple project to learn about Android architecture components and some other
+# SimpleList
 
-[![Known Vulnerabilities](https://snyk.io/test/github/SomeSimpleThings/simplelist/badge.svg?targetFile=app/build.gradle)](https://snyk.io/test/github/SomeSimpleThings/simplelist?targetFile=app/build.gradle)
+A local Android app for notes and checklists. The original Java and XML screens
+are being replaced incrementally. See [ROADMAP.md](ROADMAP.md) for the plan.
 
-## It  uses
-* [Room Persistence Library](https://developer.android.com/topic/libraries/architecture/room)
-* [LiveData](https://developer.android.com/topic/libraries/architecture/livedata)
-* [View Model](https://developer.android.com/topic/libraries/architecture/viewmodel)
-* [Dagger](https://github.com/google/dagger)
-* [Navigation component](https://developer.android.com/guide/navigation/)
-* [RecyclerView](https://developer.android.com/reference/androidx/recyclerview/widget/RecyclerView.html) with [ListAdapter](https://developer.android.com/reference/android/support/v7/recyclerview/extensions/ListAdapter)
-* [Data binding](https://developer.android.com/topic/libraries/data-binding)
-* [Firebase Authentication](https://firebase.google.com/docs/auth/) [Anonymous](https://firebase.google.com/docs/auth/android/anonymous-auth) and [Google Sign-In](https://firebase.google.com/docs/auth/android/google-signin)
-* [Retrofit](https://square.github.io/retrofit/) and [My JSON Server](https://my-json-server.typicode.com/) 
-* [BottomAppBar](https://material.io/develop/android/components/bottom-app-bar/)
-* [Glide](https://github.com/bumptech/glide)
+## Development
 
+Use Android Studio with a recent Gradle JDK (JDK 21 or 25) and Android SDK
+Platform 37.2. The project includes the Gradle wrapper. Debug builds run
+without Firebase configuration, an account, or release signing credentials.
 
+```sh
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
+```
+
+With a test device or emulator connected, run the instrumented tests with
+`./gradlew :app:connectedDebugAndroidTest`. Use a clean test device for
+development. The new data model will not import data from the prototype.
+
+The pre-modernization code is available locally under the Git tag `legacy-1.0`.
