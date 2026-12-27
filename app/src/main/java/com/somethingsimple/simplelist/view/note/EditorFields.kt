@@ -12,9 +12,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -27,7 +29,12 @@ import com.somethingsimple.simplelist.data.NoteContent
 import com.somethingsimple.simplelist.data.NoteItem
 
 @Composable
-internal fun EditorTitle(content: NoteContent, onTitle: (String) -> Unit, onNext: () -> Unit) {
+internal fun EditorTitle(
+    content: NoteContent,
+    onTitle: (String) -> Unit,
+    onFocused: () -> Unit,
+    onNext: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.displaySmall
     val title = stringResource(R.string.editor_title)
@@ -38,6 +45,7 @@ internal fun EditorTitle(content: NoteContent, onTitle: (String) -> Unit, onNext
             value = content.note.title,
             onValueChange = onTitle,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("title")
+                .onFocusChanged { if (it.isFocused) onFocused() }
                 .semantics { contentDescription = title },
             textStyle = style.copy(color = colors.onSurface),
             cursorBrush = SolidColor(colors.primary),
@@ -95,11 +103,11 @@ internal fun EditorRow(
     val label = row.text.ifBlank { stringResource(if (row.checkable) R.string.editor_task else R.string.editor_add_text) }
     val fieldLabel = stringResource(if (row.checkable) R.string.task_number else R.string.text_number, index + 1)
 
-    LaunchedEffect(requestFocus) {
-        if (requestFocus) {
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(requestFocus, windowFocused) {
+        if (requestFocus && windowFocused) {
             requester.requestFocus()
             keyboard?.show()
-            onFocused()
         }
     }
 
@@ -127,6 +135,7 @@ internal fun EditorRow(
                 value = row.text,
                 onValueChange = onText,
                 modifier = Modifier.weight(1f).focusRequester(requester).testTag("item-$index")
+                    .onFocusChanged { if (it.isFocused) onFocused() }
                     .semantics { contentDescription = fieldLabel },
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     color = if (row.checked) colors.onSurfaceVariant else colors.onSurface,

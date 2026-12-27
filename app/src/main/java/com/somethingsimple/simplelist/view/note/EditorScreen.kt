@@ -96,7 +96,9 @@ private fun EditorScreen(
     val content = state.content
     val list = rememberLazyListState()
     val reorder = rememberBlockDrag(list, onMove)
-    var requested by rememberSaveable { mutableStateOf<String?>(null) }
+    // The old window loses focus during rotation. Remember the last field that gained focus.
+    var lastFocusedRow by rememberSaveable { mutableStateOf<String?>(null) }
+    var requested by remember { mutableStateOf(lastFocusedRow) }
     fun insert(task: Boolean, after: String? = null) {
         requested = onAdd(task, after)
     }
@@ -141,7 +143,7 @@ private fun EditorScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         item(key = "header") {
-                            EditorTitle(content, onTitle) {
+                            EditorTitle(content, onTitle, onFocused = { lastFocusedRow = null }) {
                                 if (content.items.isEmpty()) insert(false)
                                 else requested = content.items.first().id
                             }
@@ -158,7 +160,10 @@ private fun EditorScreen(
                         }
                         itemsIndexed(content.items, key = { _, row -> row.id }) { index, row ->
                             val dragging = reorder.activeKey == row.id
-                            val remove = { onRemove(row, index) }
+                            val remove = {
+                                if (lastFocusedRow == row.id) lastFocusedRow = null
+                                onRemove(row, index)
+                            }
                             SwipeToDelete(
                                 modifier = (if (dragging) Modifier.dragPlacement(reorder) else Modifier.animateItem())
                                     .testTag("row-$index"),
@@ -180,7 +185,10 @@ private fun EditorScreen(
                                         EditorDragHandle(index, handle)
                                     },
                                     requestFocus = requested == row.id,
-                                    onFocused = { if (requested == row.id) requested = null },
+                                    onFocused = {
+                                        lastFocusedRow = row.id
+                                        requested = null
+                                    },
                                     onText = { onText(row.id, it) },
                                     onCheck = { onCheck(row.id, it) },
                                     onNext = { insert(true, row.id) },

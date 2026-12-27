@@ -164,9 +164,10 @@ class EditorPersistenceTest {
                 }
             }
             compose.waitUntil(5_000) { compose.activity.resources.configuration.orientation == orientation }
-            waitForTag("item-0")
-            node("item-0").assertTextContains("First stop").performClick()
-            node("item-0").assertIsFocused().assertIsDisplayed()
+            compose.waitUntil(5_000) {
+                compose.onAllNodes(hasTestTag("item-0") and isFocused()).fetchSemanticsNodes().isNotEmpty()
+            }
+            node("item-0").assertIsFocused().assertIsDisplayed().assertTextContains("First stop")
             node("addTask").assertIsDisplayed()
         }
         node("editorBack").performClick()
