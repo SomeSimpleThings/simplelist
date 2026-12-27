@@ -155,6 +155,14 @@ class EditorPersistenceTest {
         node("title").performImeAction()
         waitForTag("item-0")
         node("item-0").assertIsFocused().performTextInput("First stop")
+        fun waitForDraft() {
+            val draft = hasTestTag("item-0") and isFocused() and hasText("First stop")
+            compose.waitUntil(5_000) {
+                compose.onAllNodes(draft).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNode(draft).assertIsDisplayed()
+        }
+        waitForDraft()
         for (orientation in listOf(Configuration.ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_PORTRAIT)) {
             compose.activityRule.scenario.onActivity {
                 it.requestedOrientation = if (orientation == Configuration.ORIENTATION_LANDSCAPE) {
@@ -164,10 +172,7 @@ class EditorPersistenceTest {
                 }
             }
             compose.waitUntil(5_000) { compose.activity.resources.configuration.orientation == orientation }
-            compose.waitUntil(5_000) {
-                compose.onAllNodes(hasTestTag("item-0") and isFocused()).fetchSemanticsNodes().isNotEmpty()
-            }
-            node("item-0").assertIsFocused().assertIsDisplayed().assertTextContains("First stop")
+            waitForDraft()
             node("addTask").assertIsDisplayed()
         }
         node("editorBack").performClick()

@@ -36,10 +36,28 @@ jobs:
           :app:lintDebug :app:lintRelease :app:testDebugUnitTest
 
       - name: Run instrumented tests on API 35
+        id: instrumented
         run: |
           sudo chown "$USER" /dev/kvm
           ./gradlew --stacktrace --max-workers=2 :app:pixel2api35DebugAndroidTest \
             -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+
+      - name: Show instrumented test results
+        if: ${{ !cancelled() && steps.instrumented.outcome != 'skipped' }}
+        shell: python
+        run: |
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          tests = []
+          for report in Path("app/build/outputs/androidTest-results").rglob("TEST-*.xml"):
+              tests.extend(ElementTree.parse(report).iter("testcase"))
+          print(f"Instrumented tests: {len(tests)}")
+          for test in tests:
+              for error in test.findall("failure") + test.findall("error"):
+                  print(f"{test.get('classname')}.{test.get('name')}", error.text or error.get("message"))
+          if not tests:
+              raise SystemExit("No instrumented test results found")
 
       - name: Save lint and test reports
         if: ${{ !cancelled() }}
