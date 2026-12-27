@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+<rect width="1024" height="500" fill="#f5f2ff"/>
+<circle cx="727" cy="250" r="205" fill="#e2dbff"/>
+<text x="88" y="270" font-size="79" font-weight="bold" font-family="Helvetica Neue,Arial,sans-serif" fill="#282743">SimpleList</text>
+<g stroke-linecap="round" stroke-linejoin="round" stroke="#282743" stroke-width="5">
+<path d="M118 308 Q225 291 365 298 M389 299l37 3" fill="none" stroke="#6bdeb1" stroke-width="12"/>
+<g transform="rotate(-10 715 250)">
+<rect x="599" y="116" width="246" height="284" rx="26" fill="#282743"/>
+<rect x="590" y="105" width="246" height="284" rx="26" fill="#c5baff"/>
+<rect x="590" y="97" width="246" height="277" rx="26" fill="#fffef9"/>
+<rect x="630" y="78" width="16" height="41" rx="8" fill="#ffd87e"/>
+<rect x="685" y="78" width="16" height="41" rx="8" fill="#ffd87e"/>
+<rect x="740" y="78" width="16" height="41" rx="8" fill="#ffd87e"/>
+<rect x="795" y="78" width="16" height="41" rx="8" fill="#ffd87e"/>
+<path d="M626 157h102" stroke-width="15"/>
+<g transform="translate(627 202)"><rect y="-14" width="28" height="28" rx="4" fill="#89e9c0" stroke-width="4"/><path d="M7 0l6 7 11 -14" fill="none" stroke-width="4"/><path d="M50 0h104" stroke="#a29abc" stroke-width="11"/></g>
+<g transform="translate(627 259)"><rect y="-14" width="28" height="28" rx="4" fill="#89e9c0" stroke-width="4"/><path d="M7 0l6 7 11 -14" fill="none" stroke-width="4"/><path d="M50 0h73" stroke="#a29abc" stroke-width="11"/></g>
+<g transform="translate(627 316)"><rect y="-14" width="28" height="28" rx="4" fill="white" stroke-width="4"/><path d="M50 0h104" stroke="#a29abc" stroke-width="11"/></g>
+</g>
+<g transform="rotate(37 832 300)">
+<rect x="815" y="164" width="36" height="203" rx="9" fill="#ffd87e"/>
+<path d="M815 196v-22q0 -10 10 -10h16q10 0 10 10v22z" fill="#ff9a90"/>
+<path d="M815 196h36v17h-36z" fill="#efefff"/>
+<path d="M815 354h36l-18 50z" fill="#fffef9"/>
+<path d="M828 391h10l-5 13z" fill="#282743"/>
+</g>
+<path transform="translate(544 139) scale(1)" d="M0 -25Q0 0 25 0Q0 0 0 25Q0 0 -25 0Q0 0 0 -25Z" fill="#ffd87e" stroke-width="3"/>
+<path transform="translate(877 115) scale(1.18)" d="M0 -25Q0 0 25 0Q0 0 0 25Q0 0 -25 0Q0 0 0 -25Z" fill="#89e9c0" stroke-width="3"/>
+<path transform="translate(554 365) scale(0.64)" d="M0 -25Q0 0 25 0Q0 0 0 25Q0 0 -25 0Q0 0 0 -25Z" fill="#c5baff" stroke-width="3"/>
+</g></svg>
