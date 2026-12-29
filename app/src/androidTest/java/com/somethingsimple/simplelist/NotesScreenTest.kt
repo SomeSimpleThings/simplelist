@@ -24,7 +24,7 @@ class NotesScreenTest {
 
     @Test
     fun applicationIdMatchesPlayRegistration() {
-        assertEquals("com.somethingsimple.simplelist", compose.activity.packageName)
+        assertEquals("com.simplethings.simpleapp", compose.activity.packageName)
     }
 
     @Test

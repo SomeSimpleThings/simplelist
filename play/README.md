@@ -1,6 +1,6 @@
 # SimpleList 2.0 в Google Play
 
-Пакет `com.somethingsimple.simplelist`, код версии 2, min SDK 24, target SDK 37.
+Пакет `com.simplethings.simpleapp`, код версии 2, min SDK 24, target SDK 37.
 По данным владельца, предыдущих загрузок не было. Перед загрузкой проверьте пакет и номер в обозревателе наборов.
 
 ## Карточка

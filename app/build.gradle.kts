@@ -12,7 +12,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.somethingsimple.simplelist"
+        applicationId = "com.simplethings.simpleapp"
         minSdk = 24
         targetSdk = 37
         versionCode = 2
